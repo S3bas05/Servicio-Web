@@ -14,7 +14,6 @@ import (
 	"github.com/gorilla/mux"
 )
 
-// Task representa una tarea.
 type Task struct {
 	ID          int    `json:"id"`
 	Title       string `json:"title"`
@@ -22,35 +21,30 @@ type Task struct {
 	Done        bool   `json:"done"`
 }
 
-// TaskInput representa los datos recibidos del usuario.
 type TaskInput struct {
 	Title       string `json:"title"`
 	Description string `json:"description"`
 	Done        bool   `json:"done"`
 }
 
-// Almacenamiento temporal de las tareas.
 var (
 	tasks  []Task
 	nextID = 1
 	mutex  sync.RWMutex
 )
 
-// writeJSON devuelve respuestas en formato JSON.
 func writeJSON(w http.ResponseWriter, status int, data interface{}) {
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(status)
 	json.NewEncoder(w).Encode(data)
 }
 
-// writeError devuelve mensajes de error.
 func writeError(w http.ResponseWriter, status int, message string) {
 	writeJSON(w, status, map[string]string{
 		"error": message,
 	})
 }
 
-// decodeJSON lee y valida el JSON recibido.
 func decodeJSON(r *http.Request, destination interface{}) error {
 	decoder := json.NewDecoder(r.Body)
 	decoder.DisallowUnknownFields()
@@ -68,7 +62,6 @@ func decodeJSON(r *http.Request, destination interface{}) error {
 	return nil
 }
 
-// GET: obtener todas las tareas.
 func getTasks(w http.ResponseWriter, r *http.Request) {
 	mutex.RLock()
 
@@ -80,7 +73,6 @@ func getTasks(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, result)
 }
 
-// POST: crear una tarea.
 func createTask(w http.ResponseWriter, r *http.Request) {
 	var input TaskInput
 
@@ -115,7 +107,6 @@ func createTask(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusCreated, task)
 }
 
-// GET: obtener una tarea por su ID.
 func getTask(w http.ResponseWriter, r *http.Request) {
 	vars := mux.Vars(r)
 
@@ -148,7 +139,6 @@ func getTask(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, found)
 }
 
-// PUT: actualizar una tarea por su ID.
 func updateTask(w http.ResponseWriter, r *http.Request) {
 	vars := mux.Vars(r)
 
@@ -190,7 +180,6 @@ func updateTask(w http.ResponseWriter, r *http.Request) {
 	writeError(w, http.StatusNotFound, "Tarea no encontrada")
 }
 
-// DELETE: eliminar una tarea por su ID.
 func deleteTask(w http.ResponseWriter, r *http.Request) {
 	vars := mux.Vars(r)
 
@@ -216,7 +205,6 @@ func deleteTask(w http.ResponseWriter, r *http.Request) {
 	writeError(w, http.StatusNotFound, "Tarea no encontrada")
 }
 
-// GET: buscar tareas por título.
 func searchTasks(w http.ResponseWriter, r *http.Request) {
 	title := strings.TrimSpace(r.URL.Query().Get("title"))
 
@@ -247,7 +235,6 @@ func searchTasks(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, results)
 }
 
-// GET: filtrar tareas por estado.
 func filterTasks(w http.ResponseWriter, r *http.Request) {
 	doneParam := r.URL.Query().Get("done")
 
@@ -277,13 +264,10 @@ func filterTasks(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, results)
 }
 
-// Función principal.
 func main() {
 
-	// Crear el enrutador.
 	router := mux.NewRouter()
 
-	// Rutas CRUD.
 	router.HandleFunc("/tasks", getTasks).Methods(http.MethodGet)
 	router.HandleFunc("/tasks", createTask).Methods(http.MethodPost)
 
@@ -291,11 +275,9 @@ func main() {
 	router.HandleFunc("/tasks/{id:[0-9]+}", updateTask).Methods(http.MethodPut)
 	router.HandleFunc("/tasks/{id:[0-9]+}", deleteTask).Methods(http.MethodDelete)
 
-	// Rutas adicionales.
 	router.HandleFunc("/tasks/search", searchTasks).Methods(http.MethodGet)
 	router.HandleFunc("/tasks/filter", filterTasks).Methods(http.MethodGet)
 
-	// Configuración del servidor.
 	server := &http.Server{
 		Addr:              ":8080",
 		Handler:           router,
